@@ -1,74 +1,550 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Multi-Qubit Visualization Toolkit</title>
+    <title>Quantum Vision | Vector Space Explorer</title>
+    <!-- Premium Fonts -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link
+        href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap"
+        rel="stylesheet">
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Outfit', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    },
+                    colors: {
+                        quantum: {
+                            950: '#030305',
+                            900: '#06060a',
+                            800: '#0d0d16',
+                            700: '#141424',
+                            accent1: '#8b5cf6', // Violet
+                            accent2: '#ec4899', // Pink
+                            accent3: '#06b6d4', // Cyan
+                        }
+                    },
+                    animation: {
+                        'gradient-x': 'gradient-x 10s ease infinite',
+                        'float': 'float 6s ease-in-out infinite',
+                        'pulse-slow': 'pulse 4s cubic-bezier(0.4, 0, 0.6, 1) infinite',
+                    },
+                    keyframes: {
+                        'gradient-x': {
+                            '0%, 100%': { 'background-size': '200% 200%', 'background-position': 'left center' },
+                            '50%': { 'background-size': '200% 200%', 'background-position': 'right center' }
+                        },
+                        'float': {
+                            '0%, 100%': { transform: 'translateY(0)' },
+                            '50%': { transform: 'translateY(-10px)' },
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style type="text/tailwindcss">
+        @layer utilities {
+            .custom-scrollbar::-webkit-scrollbar {
+                width: 6px;
+            }
+            .custom-scrollbar::-webkit-scrollbar-track {
+                background: rgba(255, 255, 255, 0.02);
+                border-radius: 10px;
+            }
+            .custom-scrollbar::-webkit-scrollbar-thumb {
+                background: linear-gradient(to bottom, #8b5cf6, #ec4899);
+                border-radius: 10px;
+            }
+            
+            .qubit-btn.active {
+                @apply border-quantum-accent1 bg-quantum-accent1/20 shadow-[0_0_30px_rgba(139,92,246,0.3)];
+            }
+            .qubit-btn.active span {
+                @apply text-white;
+            }
+            
+            .operation-btn {
+                @apply w-full py-4 px-6 rounded-2xl bg-white/5 border border-white/5 text-slate-400 font-bold text-sm text-left transition-all hover:bg-white/10 hover:border-white/20 hover:text-white hover:-translate-y-1 hover:shadow-lg active:translate-y-0;
+            }
+            
+            .state-vector {
+                @apply bg-white/5 backdrop-blur-md rounded-2xl p-6 border border-white/5 hover:border-white/10 transition-colors shadow-xl;
+            }
+            
+            .amplitude-display {
+                @apply flex justify-between items-center py-3 border-b border-white/5 last:border-none;
+            }
+        }
+        
+        canvas {
+            @apply rounded-[32px] !w-full !h-full;
+        }
+    </style>
     <link rel="stylesheet" href="styles.css">
+    <!-- Three.js Core -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <!-- OrbitControls for interactivity -->
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+    <!-- Chart.js for 2-qubit visualization -->
     <script src="https://cdn.jsdelivr.net/npm/chart.js@3.9.1/dist/chart.min.js"></script>
-    <script src="OrbitControls.js"></script>
 </head>
-<body>
-    <div class="container">
-        <header>
-            <h1>🔬 Multi-Qubit Visualization Toolkit</h1>
-            <p class="subtitle">Interactive Quantum State Visualization</p>
-        </header>
 
-        <div class="main-content">
-            <!-- Qubit Selection -->
-            <div class="control-panel">
-                <div class="section">
-                    <h2>Select Number of Qubits</h2>
-                    <div class="qubit-selector">
-                        <button class="qubit-btn" data-qubits="1">1 Qubit</button>
-                        <button class="qubit-btn" data-qubits="2">2 Qubits</button>
-                        <button class="qubit-btn" data-qubits="3">3 Qubits</button>
-                    </div>
-                </div>
+<body
+    class="bg-quantum-950 text-slate-200 min-h-screen relative overflow-x-hidden selection:bg-quantum-accent2 selection:text-white font-sans">
 
-                <!-- State Input -->
-                <div class="section" id="state-input-section">
-                    <h2>State Vector Input</h2>
-                    <div id="state-input-container">
-                        <!-- Dynamic input fields will be inserted here -->
-                    </div>
-                    <button id="apply-state-btn" class="action-btn">Apply State</button>
-                </div>
-
-                <!-- Operations Panel -->
-                <div class="section" id="operations-section">
-                    <h2>Operations</h2>
-                    <div id="operations-container">
-                        <!-- Dynamic operations will be inserted here -->
-                    </div>
-                </div>
-            </div>
-
-            <!-- Visualization Area -->
-            <div class="visualization-area">
-                <div id="visualization-container">
-                    <div class="placeholder">
-                        <p>Select number of qubits to begin</p>
-                    </div>
-                </div>
-                
-                <!-- Information Display -->
-                <div class="info-panel" id="info-panel">
-                    <h3>State Information</h3>
-                    <div id="state-info"></div>
-                </div>
-            </div>
+    <!-- Dynamic Ambient Background -->
+    <div class="fixed inset-0 z-[-1] pointer-events-none">
+        <div
+            class="absolute top-[-10%] left-[-10%] w-[50%] h-[50%] rounded-full bg-quantum-accent1/10 blur-[130px] mix-blend-screen animate-pulse-slow">
         </div>
+        <div class="absolute bottom-[-10%] right-[-10%] w-[60%] h-[60%] rounded-full bg-quantum-accent3/10 blur-[160px] mix-blend-screen animate-pulse-slow"
+            style="animation-delay: 2s;"></div>
+        <div class="absolute top-[30%] left-[50%] w-[40%] h-[40%] rounded-full bg-quantum-accent2/5 blur-[110px] mix-blend-screen animate-pulse-slow"
+            style="animation-delay: 1s;"></div>
     </div>
 
+    <div class="max-w-[1700px] mx-auto px-4 sm:px-6 lg:px-8 py-10 w-full flex flex-col gap-10">
+
+        <!-- App Header Card -->
+        <header
+            class="relative p-12 rounded-[32px] bg-quantum-800/40 backdrop-blur-2xl border border-white/5 overflow-hidden group shadow-[0_32px_64px_-12px_rgba(0,0,0,0.8)]">
+            <div
+                class="absolute inset-0 bg-gradient-to-r from-quantum-accent1/5 via-quantum-accent2/5 to-quantum-accent3/5 opacity-0 group-hover:opacity-100 transition-opacity duration-1000">
+            </div>
+            <div class="relative z-10 text-center space-y-4">
+                <div
+                    class="inline-flex items-center px-4 py-1.5 rounded-full bg-white/5 border border-white/10 text-xs font-bold tracking-widest text-quantum-accent3 uppercase animate-float">
+                    Next-Gen Quantum Sandbox
+                </div>
+                <h1 class="text-6xl md:text-8xl font-extrabold tracking-tighter">
+                    <span
+                        class="bg-clip-text text-transparent bg-gradient-to-r from-quantum-accent1 via-quantum-accent2 to-quantum-accent3 animate-gradient-x">Quantum</span>
+                    Vision
+                </h1>
+                <p
+                    class="text-xl md:text-2xl text-slate-400 font-light tracking-wide max-w-3xl mx-auto leading-relaxed">
+                    Visualizing the high-dimensional geometry of multi-qubit systems with interactive vector space
+                    mapping.
+                </p>
+            </div>
+        </header>
+
+        <!-- Dynamic User Guide Section -->
+        <section class="bg-quantum-800/30 backdrop-blur-xl border border-white/5 rounded-[32px] p-10 shadow-2xl">
+            <div class="flex flex-col md:flex-row md:items-center justify-between gap-6 mb-10">
+                <div class="flex items-center gap-5">
+                    <div
+                        class="w-14 h-14 rounded-2xl bg-gradient-to-br from-quantum-accent1/20 to-quantum-accent2/20 border border-white/10 flex items-center justify-center shadow-inner">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-7 w-7 text-quantum-accent3" fill="none"
+                            viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5">
+                            <path stroke-linecap="round" stroke-linejoin="round"
+                                d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z" />
+                        </svg>
+                    </div>
+                    <div>
+                        <h2 class="text-3xl font-bold text-white tracking-tight">Mission Briefing</h2>
+                        <p class="text-slate-400">Master the interface in four intuitive steps.</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+                <!-- Step 1 -->
+                <div
+                    class="group relative bg-quantum-900/40 p-1 rounded-2xl overflow-hidden hover:scale-[1.02] transition-transform duration-500">
+                    <div
+                        class="absolute inset-0 bg-gradient-to-br from-quantum-accent1/20 to-transparent opacity-0 group-hover:opacity-100 transition-opacity">
+                    </div>
+                    <div class="relative bg-quantum-900/80 rounded-2xl p-6 h-full border border-white/5">
+                        <div
+                            class="w-10 h-10 rounded-lg bg-quantum-accent1/10 flex items-center justify-center text-quantum-accent1 font-mono font-black mb-4 group-hover:bg-quantum-accent1 group-hover:text-white transition-all">
+                            01</div>
+                        <h3 class="text-lg font-bold text-white mb-2">Configure System</h3>
+                        <p class="text-slate-400 text-sm leading-relaxed">Choose your qubit count. Higher qubits unlock
+                            larger vector spaces and more complex entanglement visualizations.</p>
+                    </div>
+                </div>
+                <!-- Step 2 -->
+                <div
+                    class="group relative bg-quantum-900/40 p-1 rounded-2xl overflow-hidden hover:scale-[1.02] transition-transform duration-500">
+                    <div
+                        class="absolute inset-0 bg-gradient-to-br from-quantum-accent2/20 to-transparent opacity-0 group-hover:opacity-100 transition-opacity">
+                    </div>
+                    <div class="relative bg-quantum-900/80 rounded-2xl p-6 h-full border border-white/5">
+                        <div
+                            class="w-10 h-10 rounded-lg bg-quantum-accent2/10 flex items-center justify-center text-quantum-accent2 font-mono font-black mb-4 group-hover:bg-quantum-accent2 group-hover:text-white transition-all">
+                            02</div>
+                        <h3 class="text-lg font-bold text-white mb-2">Define State</h3>
+                        <p class="text-slate-400 text-sm leading-relaxed">Manipulate probability amplitudes. Enter real
+                            or complex values to set the initial superposition vector.</p>
+                    </div>
+                </div>
+                <!-- Step 3 -->
+                <div
+                    class="group relative bg-quantum-900/40 p-1 rounded-2xl overflow-hidden hover:scale-[1.02] transition-transform duration-500">
+                    <div
+                        class="absolute inset-0 bg-gradient-to-br from-quantum-accent3/20 to-transparent opacity-0 group-hover:opacity-100 transition-opacity">
+                    </div>
+                    <div class="relative bg-quantum-900/80 rounded-2xl p-6 h-full border border-white/5">
+                        <div
+                            class="w-10 h-10 rounded-lg bg-quantum-accent3/10 flex items-center justify-center text-quantum-accent3 font-mono font-black mb-4 group-hover:bg-quantum-accent3 group-hover:text-white transition-all">
+                            03</div>
+                        <h3 class="text-lg font-bold text-white mb-2">Gate Integration</h3>
+                        <p class="text-slate-400 text-sm leading-relaxed">Apply quantum logic gates like Hadamard or
+                            CNOT. Watch how matrices transform coordinate systems instantly.</p>
+                    </div>
+                </div>
+                <!-- Step 4 -->
+                <div
+                    class="group relative bg-quantum-900/40 p-1 rounded-2xl overflow-hidden hover:scale-[1.02] transition-transform duration-500">
+                    <div
+                        class="absolute inset-0 bg-gradient-to-br from-white/10 to-transparent opacity-0 group-hover:opacity-100 transition-opacity">
+                    </div>
+                    <div class="relative bg-quantum-900/80 rounded-2xl p-6 h-full border border-white/5">
+                        <div
+                            class="w-10 h-10 rounded-lg bg-white/5 flex items-center justify-center text-white font-mono font-black mb-4 group-hover:bg-white group-hover:text-quantum-900 transition-all">
+                            04</div>
+                        <h3 class="text-lg font-bold text-white mb-2">Analyze Output</h3>
+                        <p class="text-slate-400 text-sm leading-relaxed">Examine the Bloch sphere or probability
+                            landscape. Telemetry provides precise data on every quantum coordinate.</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Primary Application Deck -->
+        <main class="grid grid-cols-1 lg:grid-cols-12 gap-8">
+
+            <!-- Sidebar: Control Arrays -->
+            <aside class="lg:col-span-4 flex flex-col gap-8 order-2 lg:order-1">
+
+                <!-- System Selection -->
+                <div class="bg-quantum-800/50 backdrop-blur-xl rounded-[32px] p-8 border border-white/5 shadow-2xl">
+                    <div class="flex items-center gap-3 mb-8">
+                        <div class="w-2 h-8 rounded-full bg-gradient-to-b from-quantum-accent1 to-quantum-accent2">
+                        </div>
+                        <h2 class="text-2xl font-bold text-white tracking-tight">Particle Config</h2>
+                    </div>
+                    <div class="space-y-3" id="qubit-selectors">
+                        <button
+                            class="qubit-btn w-full group relative overflow-hidden p-5 rounded-2xl bg-quantum-900/60 border border-white/5 text-left transition-all duration-300 hover:border-quantum-accent1/50"
+                            data-qubits="1">
+                            <div
+                                class="absolute inset-0 bg-gradient-to-r from-quantum-accent1/10 to-transparent opacity-0 group-[.active]:opacity-100 transition-opacity">
+                            </div>
+                            <span
+                                class="relative z-10 block font-bold text-lg group-[.active]:text-quantum-accent1 transition-colors">1
+                                Qubit</span>
+                            <span class="relative z-10 block text-xs text-slate-500 font-mono tracking-wider">HILBERT
+                                SPACE DIM: 2</span>
+                        </button>
+                        <button
+                            class="qubit-btn w-full group relative overflow-hidden p-5 rounded-2xl bg-quantum-900/60 border border-white/5 text-left transition-all duration-300 hover:border-quantum-accent2/50"
+                            data-qubits="2">
+                            <div
+                                class="absolute inset-0 bg-gradient-to-r from-quantum-accent2/10 to-transparent opacity-0 group-[.active]:opacity-100 transition-opacity">
+                            </div>
+                            <span
+                                class="relative z-10 block font-bold text-lg group-[.active]:text-quantum-accent2 transition-colors">2
+                                Qubits</span>
+                            <span class="relative z-10 block text-xs text-slate-500 font-mono tracking-wider">HILBERT
+                                SPACE DIM: 4</span>
+                        </button>
+                        <button
+                            class="qubit-btn w-full group relative overflow-hidden p-5 rounded-2xl bg-quantum-900/60 border border-white/5 text-left transition-all duration-300 hover:border-quantum-accent3/50"
+                            data-qubits="3">
+                            <div
+                                class="absolute inset-0 bg-gradient-to-r from-quantum-accent3/10 to-transparent opacity-0 group-[.active]:opacity-100 transition-opacity">
+                            </div>
+                            <span
+                                class="relative z-10 block font-bold text-lg group-[.active]:text-quantum-accent3 transition-colors">3
+                                Qubits</span>
+                            <span class="relative z-10 block text-xs text-slate-500 font-mono tracking-wider">HILBERT
+                                SPACE DIM: 8</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Amplitudes Controller -->
+                <div id="state-input-section"
+                    class="bg-quantum-800/50 backdrop-blur-xl rounded-[32px] p-8 border border-white/5 shadow-2xl">
+                    <div class="flex items-center gap-3 mb-8">
+                        <div class="w-2 h-8 rounded-full bg-gradient-to-b from-quantum-accent2 to-quantum-accent3">
+                        </div>
+                        <h2 class="text-2xl font-bold text-white tracking-tight">Vector Amplitudes</h2>
+                    </div>
+                    <div id="state-input-container"
+                        class="space-y-5 mb-8 max-h-[400px] overflow-y-auto pr-2 custom-scrollbar">
+                        <!-- JS Injected Content -->
+                    </div>
+                    <button id="apply-state-btn"
+                        class="w-full py-5 rounded-[20px] bg-gradient-to-br from-quantum-accent2 via-quantum-accent1 to-quantum-accent3 text-white font-black text-lg tracking-widest uppercase transition-all duration-500 hover:shadow-[0_0_40px_-5px_rgba(139,92,246,0.6)] active:scale-95">
+                        Evaluate
+                    </button>
+                </div>
+
+                <!-- Logic Gates Array -->
+                <div id="operations-section"
+                    class="bg-quantum-800/50 backdrop-blur-xl rounded-[32px] p-8 border border-white/5 shadow-2xl">
+                    <div class="flex items-center gap-3 mb-8">
+                        <div class="w-2 h-8 rounded-full bg-gradient-to-b from-quantum-accent3 to-white"></div>
+                        <h2 class="text-2xl font-bold text-white tracking-tight">Quantum Operators</h2>
+                    </div>
+                    <div id="operations-container" class="grid grid-cols-1 gap-3">
+                        <!-- JS Injected Buttons -->
+                    </div>
+                </div>
+            </aside>
+
+            <!-- Main Viewport: The Simulation Canvas -->
+            <div class="lg:col-span-8 flex flex-col gap-8 order-1 lg:order-2">
+                <!-- Three.js Environment -->
+                <div
+                    class="relative w-full aspect-square md:aspect-video lg:aspect-square xl:aspect-video rounded-[40px] bg-quantum-900 border-4 border-white/5 shadow-[0_0_100px_rgba(0,0,0,0.5)] overflow-hidden group">
+                    <!-- Viewport Background -->
+                    <div
+                        class="absolute inset-0 bg-[radial-gradient(circle_at_center,_#141424_0%,_#06060a_100%)] pointer-events-none">
+                    </div>
+                    <!-- The Canvas Container -->
+                    <div id="visualization-container" class="absolute inset-0 z-10">
+                        <!-- THREE.JS RENDERING HERE -->
+                    </div>
+
+                    <!-- Viewport Overlay Info -->
+                    <div class="absolute top-6 left-6 z-20 flex flex-col gap-2">
+                        <div
+                            class="px-3 py-1 bg-black/40 backdrop-blur-md rounded-lg border border-white/10 text-[10px] font-mono text-quantum-accent3 tracking-widest uppercase">
+                            Real-time Spatial Rendering Engaged
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Data Hub -->
+                <div id="info-panel"
+                    class="bg-quantum-800/40 backdrop-blur-2xl rounded-[32px] p-10 border border-white/5 shadow-2xl">
+                    <div class="flex items-center gap-3 mb-8">
+                        <div class="w-2 h-8 rounded-full bg-white block animate-pulse"></div>
+                        <h2 class="text-2xl font-bold text-white tracking-tight italic">System Telemetry</h2>
+                    </div>
+                    <div id="state-info" class="font-mono text-sm">
+                        <!-- Telemetry Grid Injected by JS -->
+                    </div>
+                </div>
+            </div>
+        </main>
+
+        <!-- Knowledge Base Section -->
+        <section class="mt-24 mb-24 max-w-6xl mx-auto px-6">
+            <div class="mb-20 text-center">
+                <h2 class="text-5xl font-black uppercase tracking-tighter text-white mb-6">Quantum Knowledge Base</h2>
+                <div
+                    class="h-2 w-32 bg-gradient-to-r from-quantum-accent1 via-quantum-accent2 to-quantum-accent3 mx-auto rounded-full mb-8">
+                </div>
+                <p class="text-slate-400 text-lg max-w-2xl mx-auto font-light leading-relaxed">Hover over these expanded
+                    modules to unlock deep theoretical insights into the quantum mechanics powering this simulation.</p>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-10 lg:gap-16">
+                <!-- Qubit -->
+                <div class="flip-card card-cyan h-[450px]">
+                    <div class="flip-card-inner">
+                        <div class="flip-card-front">
+                            <div class="text-6xl mb-8 filter drop-shadow-[0_0_15px_rgba(6,182,212,0.5)]">⚛️</div>
+                            <h3>The Qubit</h3>
+                            <div
+                                class="mt-4 px-4 py-1 rounded-full bg-cyan-500/10 border border-cyan-500/20 text-cyan-400 text-[10px] uppercase tracking-widest font-bold">
+                                Base Unit</div>
+                        </div>
+                        <div class="flip-card-back">
+                            <p>The fundamental unit of quantum information. Unlike a classical bit, it can exist in a
+                                complex linear combination of |0⟩ and |1⟩, enabling exponentially greater information
+                                density.</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- State Vector -->
+                <div class="flip-card card-emerald h-[450px]">
+                    <div class="flip-card-inner">
+                        <div class="flip-card-front">
+                            <div class="text-6xl mb-8 filter drop-shadow-[0_0_15px_rgba(16,185,129,0.5)]">📐</div>
+                            <h3>State Vector</h3>
+                            <div
+                                class="mt-4 px-4 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 text-[10px] uppercase tracking-widest font-bold">
+                                Hilbert Space</div>
+                        </div>
+                        <div class="flip-card-back">
+                            <p>A mathematical vector that resides in a complex Hilbert space. Its components are
+                                probability amplitudes, where the squared magnitude determines the measurement outcome
+                                probability.</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Bloch Sphere -->
+                <div class="flip-card card-indigo h-[450px]">
+                    <div class="flip-card-inner">
+                        <div class="flip-card-front">
+                            <div class="text-6xl mb-8 filter drop-shadow-[0_0_15px_rgba(99,102,241,0.5)]">🌐</div>
+                            <h3>Bloch Sphere</h3>
+                            <div
+                                class="mt-4 px-4 py-1 rounded-full bg-indigo-500/10 border border-indigo-500/20 text-indigo-400 text-[10px] uppercase tracking-widest font-bold">
+                                Geo-Mapping</div>
+                        </div>
+                        <div class="flip-card-back">
+                            <p>A 3D geometric representation where pure states are plotted as points on the surface of a
+                                unit sphere. It provides an intuitive visual for state rotations and gate effects.</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Superposition -->
+                <div class="flip-card card-violet h-[450px]">
+                    <div class="flip-card-inner">
+                        <div class="flip-card-front">
+                            <div class="text-6xl mb-8 filter drop-shadow-[0_0_15px_rgba(139,92,246,0.5)]">🌀</div>
+                            <h3>Superposition</h3>
+                            <div
+                                class="mt-4 px-4 py-1 rounded-full bg-violet-500/10 border border-violet-500/20 text-violet-400 text-[10px] uppercase tracking-widest font-bold">
+                                Probability</div>
+                        </div>
+                        <div class="flip-card-back">
+                            <p>The principle that a system can exist in multiple mutually exclusive configurations
+                                simultaneously. Only upon measurement does the wavefunction collapse into a single
+                                state.</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Entanglement -->
+                <div class="flip-card card-fuchsia h-[450px]">
+                    <div class="flip-card-inner">
+                        <div class="flip-card-front">
+                            <div class="text-6xl mb-8 filter drop-shadow-[0_0_15px_rgba(217,70,239,0.5)]">⛓️</div>
+                            <h3>Entanglement</h3>
+                            <div
+                                class="mt-4 px-4 py-1 rounded-full bg-fuchsia-500/10 border border-fuchsia-500/20 text-fuchsia-400 text-[10px] uppercase tracking-widest font-bold">
+                                Non-Locality</div>
+                        </div>
+                        <div class="flip-card-back">
+                            <p>Einstein's "spooky action at a distance." A phenomenon where the state of one qubit
+                                becomes instantaneously dependent on another, regardless of spatial separation.</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Pauli X -->
+                <div class="flip-card card-rose h-[450px]">
+                    <div class="flip-card-inner">
+                        <div class="flip-card-front">
+                            <div class="text-6xl mb-8 filter drop-shadow-[0_0_15px_rgba(244,63,94,0.5)]">🔄</div>
+                            <h3>Pauli X Gate</h3>
+                            <div
+                                class="mt-4 px-4 py-1 rounded-full bg-rose-500/10 border border-rose-500/20 text-rose-400 text-[10px] uppercase tracking-widest font-bold">
+                                NOT Op</div>
+                        </div>
+                        <div class="flip-card-back">
+                            <p>The quantum bit-flip. It performs a 180° rotation around the X-axis, mapping |0⟩ to |1⟩
+                                and vice versa, while preserving the relative phase.</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Hadamard -->
+                <div class="flip-card card-amber h-[450px]">
+                    <div class="flip-card-inner">
+                        <div class="flip-card-front">
+                            <div class="text-6xl mb-8 filter drop-shadow-[0_0_15px_rgba(245,158,11,0.5)]">🪙</div>
+                            <h3>Hadamard</h3>
+                            <div
+                                class="mt-4 px-4 py-1 rounded-full bg-amber-500/10 border border-amber-500/20 text-amber-400 text-[10px] uppercase tracking-widest font-bold">
+                                Creator</div>
+                        </div>
+                        <div class="flip-card-back">
+                            <p>The fundamental engine of quantum parallelism. It creates an equal superposition of base
+                                states, effectively 'tossing' a quantum coin into the air.</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- CNOT -->
+                <div class="flip-card card-sky h-[450px]">
+                    <div class="flip-card-inner">
+                        <div class="flip-card-front">
+                            <div class="text-6xl mb-8 filter drop-shadow-[0_0_15px_rgba(14,165,233,0.5)]">🔀</div>
+                            <h3>CNOT Gate</h3>
+                            <div
+                                class="mt-4 px-4 py-1 rounded-full bg-sky-500/10 border border-sky-500/20 text-sky-400 text-[10px] uppercase tracking-widest font-bold">
+                                Controller</div>
+                        </div>
+                        <div class="flip-card-back">
+                            <p>A crucial 2-qubit gate for entanglement. It flips the target qubit if and only if the
+                                control qubit is in the |1⟩ state, creating a conditional interaction.</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Toffoli -->
+                <div class="flip-card card-orange h-[450px]">
+                    <div class="flip-card-inner">
+                        <div class="flip-card-front">
+                            <div class="text-6xl mb-8 filter drop-shadow-[0_0_15px_rgba(249,115,22,0.5)]">⚡</div>
+                            <h3>Toffoli Gate</h3>
+                            <div
+                                class="mt-4 px-4 py-1 rounded-full bg-orange-500/10 border border-orange-500/20 text-orange-400 text-[10px] uppercase tracking-widest font-bold">
+                                Universal</div>
+                        </div>
+                        <div class="flip-card-back">
+                            <p>The 3-qubit CCNOT gate. It is universal for reversible classical logic, allowing for the
+                                construction of any boolean function within a quantum system.</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Polytope -->
+                <div class="flip-card card-silver h-[450px]">
+                    <div class="flip-card-inner">
+                        <div class="flip-card-front">
+                            <div class="text-6xl mb-8 filter drop-shadow-[0_0_15px_rgba(226,232,240,0.5)]">💎</div>
+                            <h3>Polytope</h3>
+                            <div
+                                class="mt-4 px-4 py-1 rounded-full bg-slate-500/10 border border-slate-500/20 text-slate-400 text-[10px] uppercase tracking-widest font-bold">
+                                Geometry</div>
+                        </div>
+                        <div class="flip-card-back">
+                            <p>A high-dimensional convex structure. In this simulation, it represents the boundary of
+                                all possible probability correlations for a multi-qubit system.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Final Footer -->
+        <footer class="py-16 border-t border-white/5 text-center">
+            <p class="text-slate-600 text-xs font-mono tracking-widest uppercase mb-4">Quantum State Exploration
+                Protocol v2.4.0</p>
+            <div class="flex justify-center gap-8 opacity-40 grayscale hover:grayscale-0 transition-all duration-500">
+                <span class="text-white text-xs">NEURAL_DECK_ACTIVE</span>
+                <span class="text-white text-xs">HILBERT_PROC_SYS_OK</span>
+                <span class="text-white text-xs">ENTROPY_GUARD_ENABLE</span>
+            </div>
+        </footer>
+    </div>
+
+    <!-- Core App Logic -->
     <script src="quantum.js"></script>
     <script src="visualization.js"></script>
     <script src="app.js"></script>
 </body>
-</html>
 
+</html>
